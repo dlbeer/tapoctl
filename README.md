@@ -10,11 +10,11 @@ packages or virtualenv.
     make install    # copies it to /usr/local/bin (PREFIX=... to change)
     make test       # runs unit tests
 
-`./tapoctl` is a Python zipapp, so you can copy that one file to any host with
-`python3` and run it. The version string (`tapoctl --version`) is generated at
-build time from `git describe`, the build date and `user@host`.
-
-You can also run it straight from the source tree with `PYTHONPATH=src python3 -m tapoctl`.
+The whole program is the single file `tapoctl.py`. `make` copies it to
+`./tapoctl` with the version string (`tapoctl --version`) filled in from
+`git describe`, the build date and `user@host`. Copy that one file to any host
+with `python3` and run it. You can also run `./tapoctl.py` directly; it then
+reports its version as unknown.
 
 ## Usage
 
@@ -53,7 +53,7 @@ address and updates the saved IP.
 Devices are controlled locally using the KLAP protocol used by current Tapo
 firmware (v2, with v1 fallback). Devices that only speak the older
 "securePassthrough" protocol are skipped during discovery. AES-128-CBC is
-implemented in pure Python (`src/tapoctl/aes.py`), because the standard library
+implemented in pure Python, because the standard library
 has no block cipher.
 
 ## Licence

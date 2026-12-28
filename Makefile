@@ -1,26 +1,19 @@
-# Builds a single self-contained executable (a Python zipapp) that needs
-# only the system python3 to run.
+# Builds ./tapoctl, a single executable script that needs only the system
+# python3 to run. It is tapoctl.py with the version string filled in.
 
 PYTHON ?= python3
 PREFIX ?= /usr/local
-BUILD := build
 
 VERSION := $(shell git describe --always --dirty --tags 2>/dev/null || echo unknown) \
 	$(shell date -u +%Y-%m-%dT%H:%M:%SZ) \
 	$(shell id -un)@$(shell hostname)
 
-SOURCES := $(wildcard src/tapoctl/*.py)
-
 all: tapoctl
 
-tapoctl: $(SOURCES) FORCE
-	rm -rf $(BUILD)
-	mkdir -p $(BUILD)/tapoctl
-	cp src/tapoctl/*.py $(BUILD)/tapoctl/
-	rm -f $(BUILD)/tapoctl/_version.py
-	echo 'VERSION = "$(strip $(VERSION))"' > $(BUILD)/tapoctl/_version.py
-	$(PYTHON) -m zipapp $(BUILD) -c -p '/usr/bin/env python3' \
-		-m 'tapoctl.cli:main' -o $@
+tapoctl: tapoctl.py FORCE
+	sed 's|^VERSION = .*|VERSION = "$(strip $(VERSION))"|' tapoctl.py > $@.tmp
+	chmod 0755 $@.tmp
+	mv $@.tmp $@
 
 install: tapoctl
 	install -m 0755 tapoctl $(DESTDIR)$(PREFIX)/bin/tapoctl
@@ -29,6 +22,6 @@ test:
 	$(PYTHON) -m unittest discover -s tests -t .
 
 clean:
-	rm -rf $(BUILD) tapoctl
+	rm -f tapoctl tapoctl.tmp
 
 .PHONY: all install test clean FORCE

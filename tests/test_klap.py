@@ -6,7 +6,7 @@ import threading
 import unittest
 from urllib.parse import parse_qs, urlparse
 
-from src.tapoctl import aes, klap
+import tapoctl
 
 
 def sha256(b):
@@ -53,7 +53,7 @@ class FakeDevice(http.server.BaseHTTPRequestHandler):
             sb = seq.to_bytes(4, "big", signed=True)
             assert body[:32] == sha256(sha256(b"ldk" + seed)[:28] + sb +
                                        body[32:])
-            req = json.loads(aes.cbc_decrypt(key, iv + sb, body[32:]))
+            req = json.loads(tapoctl.aes_cbc_decrypt(key, iv + sb, body[32:]))
             if req["method"] == "set_device_info":
                 st["on"] = req["params"]["device_on"]
                 result = {}
@@ -61,7 +61,7 @@ class FakeDevice(http.server.BaseHTTPRequestHandler):
                 result = {"device_on": st.get("on", False),
                           "nickname": "TGFtcA==", "model": "P110M"}
             resp = json.dumps({"error_code": 0, "result": result}).encode()
-            self.reply(os.urandom(32) + aes.cbc_encrypt(key, iv + sb, resp))
+            self.reply(os.urandom(32) + tapoctl.aes_cbc_encrypt(key, iv + sb, resp))
 
 
 class KlapTest(unittest.TestCase):
@@ -76,7 +76,7 @@ class KlapTest(unittest.TestCase):
         cls.srv.shutdown()
 
     def test_power_cycle(self):
-        d = klap.Device("127.0.0.1", USER, PASS, port=self.port)
+        d = tapoctl.Device("127.0.0.1", USER, PASS, port=self.port)
         d.set_power(True)
         info = d.get_info()
         self.assertTrue(info["device_on"])
@@ -85,8 +85,8 @@ class KlapTest(unittest.TestCase):
         self.assertFalse(d.get_info()["device_on"])
 
     def test_bad_credentials(self):
-        d = klap.Device("127.0.0.1", USER, "wrong", port=self.port)
-        with self.assertRaises(klap.AuthError):
+        d = tapoctl.Device("127.0.0.1", USER, "wrong", port=self.port)
+        with self.assertRaises(tapoctl.AuthError):
             d.get_info()
 
 
@@ -95,9 +95,9 @@ class AesTest(unittest.TestCase):
         # FIPS-197 Appendix C.1, as single-block CBC with zero IV.
         key = bytes(range(16))
         pt = bytes.fromhex("00112233445566778899aabbccddeeff")
-        ct = aes.cbc_encrypt(key, bytes(16), pt)
+        ct = tapoctl.aes_cbc_encrypt(key, bytes(16), pt)
         self.assertEqual(ct[:16].hex(), "69c4e0d86a7b0430d8cdb78070b4c55a")
-        self.assertEqual(aes.cbc_decrypt(key, bytes(16), ct), pt)
+        self.assertEqual(tapoctl.aes_cbc_decrypt(key, bytes(16), ct), pt)
 
 
 if __name__ == "__main__":
